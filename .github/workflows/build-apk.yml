@@ -24,7 +24,7 @@ jobs:
 
       # Facilita o envio pelo celular: se você subiu o projeto como UM arquivo .zip na raiz do
       # repositório (JarvisAssistant.zip), ele é extraído aqui. Se subiu os arquivos soltos,
-      # este passo não faz nada.
+      # este passo não faz nada
       - name: Extrair JarvisAssistant.zip (se existir)
         run: |
           if [ -f JarvisAssistant.zip ]; then
