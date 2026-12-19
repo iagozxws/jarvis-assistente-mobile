@@ -12,18 +12,17 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * [AiEngine] baseado em llama.cpp, feito para o Llama-3.2-3B-Instruct (.gguf).
- *
- * Todas as chamadas nativas rodam em UMA única thread dedicada, então carregar, gerar e
- * descarregar nunca se sobrepõem. [cancel] é a única chamada permitida de outras threads.
+ * [AiEngine] baseado em llama.cpp, otimizado para resposta rápida em CPU mobile (Redmi 15).
  */
 class LlamaEngine(
-    private val contextSize: Int = 4096,
+    private val contextSize: Int = 1024,
     private val threads: Int = defaultThreads(),
 ) : AiEngine {
 
     private val dispatcher: CoroutineDispatcher =
-        Executors.newSingleThreadExecutor { r -> Thread(r, "jarvis-llama") }.asCoroutineDispatcher()
+        Executors.newSingleThreadExecutor { r ->
+            Thread(r, "jarvis-llama").apply { priority = Thread.MAX_PRIORITY }
+        }.asCoroutineDispatcher()
 
     private val lock = Any()
 
@@ -87,6 +86,9 @@ class LlamaEngine(
         var turns: List<ChatTurn> = history.takeLast(MAX_HISTORY_TURNS)
         var attempt = 0
 
+        // Limita a resposta a no máximo 140 tokens para evitar longas esperas na voz
+        val effectiveMaxTokens = maxTokens.coerceIn(32, 140)
+
         while (attempt++ < MAX_ATTEMPTS) {
             val prompt = Llama3Prompt.build(systemPrompt, turns, message)
             val out = ByteArrayOutputStream()
@@ -94,22 +96,21 @@ class LlamaEngine(
             val rc = LlamaBridge.nativeGenerate(
                 h,
                 prompt.toByteArray(Charsets.UTF_8),
-                maxTokens,
+                effectiveMaxTokens,
                 temperature,
                 TOP_P,
                 TokenCallback { bytes ->
                     out.write(bytes)
                     onPartial?.invoke(String(out.toByteArray(), Charsets.UTF_8))
-                    job?.isActive != false          // coroutine cancelada => para de gerar
+                    job?.isActive != false
                 },
             )
 
-            // Se o chamador cancelou, lança CancellationException (histórico não é alterado).
             currentCoroutineContext().ensureActive()
 
             when {
                 rc == RC_PROMPT_TOO_LONG && turns.isNotEmpty() -> {
-                    turns = turns.drop(2)           // descarta o par mais antigo e tenta de novo
+                    turns = turns.drop(2)
                 }
                 rc < 0 -> {
                     return@withContext Result.failure(
@@ -168,13 +169,12 @@ class LlamaEngine(
     companion object {
         private const val TAG = "LlamaEngine"
         private const val TOP_P = 0.9f
-        private const val MAX_HISTORY_TURNS = 8          // 4 trocas (usuário + assistente)
-        private const val MAX_ATTEMPTS = 6
+        private const val MAX_HISTORY_TURNS = 2          // Apenas a última troca (evita reprocessar texto antigo)
+        private const val MAX_ATTEMPTS = 4
         private const val RC_PROMPT_TOO_LONG = -2
         private const val MIN_MODEL_BYTES = 10L * 1024 * 1024
 
-        /** Metade dos núcleos (os de desempenho), entre 2 e 4: o melhor equilíbrio velocidade/calor. */
-        fun defaultThreads(): Int =
-            (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4)
+        /** 4 threads (os 4 núcleos de desempenho Cortex-A73 do Snapdragon 685 no Redmi 15). */
+        fun defaultThreads(): Int = 4
     }
 }
