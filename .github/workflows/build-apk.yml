@@ -55,6 +55,8 @@ jobs:
 
       - name: Preparar o Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Instalar plataforma, NDK e CMake
         run: |
