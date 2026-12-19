@@ -32,7 +32,8 @@ object WebSearchHelper {
 
     private fun fetchGoogleNewsRss(query: String): List<String> {
         val encoded = URLEncoder.encode(query, "UTF-8")
-        val urlString = "https://google.com"
+        val host = "https://google.com"
+        val urlString = "https://$host/rss/search?q=$encoded&hl=pt-BR&gl=BR&ceid=BR:pt-419"
 
         val conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
