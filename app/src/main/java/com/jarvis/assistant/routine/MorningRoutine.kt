@@ -417,10 +417,19 @@ class MorningRoutine(
                 return
             }
 
-            overlay.setCard(HudCard.Assistant(text, null, AssistantPhase.THINKING))
+            overlay.setCard(HudCard.Assistant(text, "Pesquisando informações de hoje…", AssistantPhase.THINKING))
+            val webContext = com.jarvis.assistant.data.WebSearchHelper.searchContext(text)
+            val enrichedMessage = """
+                Use as informações recentes abaixo para responder à pergunta do usuário de forma direta e em no máximo 2 frases curtas.
+                
+                $webContext
+                
+                Pergunta do usuário: $text
+            """.trimIndent()
+
             var lastUiUpdate = 0L
             val outcome = chatOrTap {
-                ai.chat(text, s.systemPrompt, s.aiMaxTokens, s.aiTemperature) { partial ->
+                ai.chat(enrichedMessage, s.systemPrompt, s.aiMaxTokens, s.aiTemperature) { partial ->
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastUiUpdate > 200) {
                         lastUiUpdate = now
