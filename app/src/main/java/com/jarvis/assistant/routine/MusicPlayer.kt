@@ -102,9 +102,6 @@ class MusicPlayer(context: Context) {
     fun setVolume(value: Float) {
         volume = value.coerceIn(0f, 1f)
         runCatching { player?.setVolume(volume, volume)
-        // Abaixa o volume da música para 18% (fundo suave) em vez de desligar
-music.setVolume((s.musicVolume * 0.18f).coerceAtLeast(0.05f))
-        }
     }
 
     /** Baixa o volume gradualmente até zero e para a música. */
