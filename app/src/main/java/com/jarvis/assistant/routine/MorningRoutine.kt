@@ -168,7 +168,8 @@ class MorningRoutine(
                 overlay.setCard(HudCard.Music(track, left, s.musicVolume))
             }
         }
-        music.fadeOut(if (skipped) 800 else 3_000)
+        // Abaixa o volume da música para 18% (fundo suave) em vez de desligar
+music.setVolume((s.musicVolume * 0.18f).coerceAtLeast(0.05f))
     }
 
     // ------------------------------------------------------------------
