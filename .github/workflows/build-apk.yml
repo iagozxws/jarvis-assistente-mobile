@@ -1,0 +1,91 @@
+name: Build APK
+
+# Como usar (inclusive pelo navegador do celular):
+#   Repositório no GitHub -> aba "Actions" -> "Build APK" -> "Run workflow".
+#   Quando terminar (10 a 25 minutos na primeira vez), abra a execução e baixe o arquivo
+#   "jarvis-assistant-debug" na seção "Artifacts" (é um .zip com o .apk dentro).
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Baixar o código do projeto
+        uses: actions/checkout@v4
+
+      # Facilita o envio pelo celular: se você subiu o projeto como UM arquivo .zip na raiz do
+      # repositório (JarvisAssistant.zip), ele é extraído aqui. Se subiu os arquivos soltos,
+      # este passo não faz nada.
+      - name: Extrair JarvisAssistant.zip (se existir)
+        run: |
+          if [ -f JarvisAssistant.zip ]; then
+            rm -rf _zip && mkdir _zip
+            unzip -q -o JarvisAssistant.zip -d _zip
+            SRC=$(find _zip -maxdepth 2 -name settings.gradle.kts -printf '%h\n' | head -n 1)
+            test -n "$SRC"
+            cp -a "$SRC"/. .
+            rm -rf _zip
+          fi
+
+      - name: Instalar o JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # O llama.cpp (motor da IA local) NÃO fica no repositório: é clonado aqui, dentro de
+      # app/src/main/cpp/, antes do Gradle compilar a camada nativa.
+      # A tag é FIXA (b6013) de propósito: a API em C do llama.cpp muda toda semana e a
+      # ponte JNI (llama_jni.cpp) foi escrita e verificada contra exatamente esta versão.
+      - name: Clonar o llama.cpp (tag b6013)
+        run: |
+          rm -rf app/src/main/cpp/llama.cpp
+          git clone --depth 1 --branch b6013 https://github.com/ggml-org/llama.cpp app/src/main/cpp/llama.cpp
+          test -f app/src/main/cpp/llama.cpp/CMakeLists.txt
+          test -f app/src/main/cpp/llama.cpp/include/llama.h
+
+      - name: Preparar o Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar plataforma, NDK e CMake
+        run: |
+          sdkmanager --install \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;26.1.10909125" \
+            "cmake;3.22.1"
+
+      - name: Preparar o Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      # O repositório não precisa conter o gradlew (difícil de gerar pelo celular):
+      # ele é criado aqui, na versão certa.
+      - name: Gerar o Gradle Wrapper
+        run: gradle wrapper --gradle-version 8.7 --no-daemon
+
+      - name: Compilar o APK (debug)
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Conferir o APK gerado
+        run: |
+          ls -lh app/build/outputs/apk/debug/
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "libjarvis_llama|libvosk|libjnidispatch" || true
+
+      - name: Publicar o APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-assistant-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,16 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+.idea/
+*.iml
+captures/
+
+# llama.cpp é clonado pelo workflow (tag fixa); não suba para o repositório
+app/src/main/cpp/llama.cpp/
+
+# Modelos grandes nunca vão para o repositório
+*.gguf
+*.zip

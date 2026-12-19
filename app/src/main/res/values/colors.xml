@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="hud_background">#FF03070D</color>
+    <color name="hud_cyan">#FF00E5FF</color>
+    <color name="ic_launcher_background">#FF03070D</color>
+</resources>
