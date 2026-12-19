@@ -13,7 +13,7 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/llama.cpp/CMakeLists.txt")
     message(FATAL_ERROR
         "llama.cpp nao encontrado em app/src/main/cpp/llama.cpp. "
         "Rode: git clone --depth 1 --branch b6013 "
-        "https://github.com/ggml-org/llama.cpp app/src/main/cpp/llama.cpp")
+        "https://github.com app/src/main/cpp/llama.cpp")
 endif()
 
 # ---- Opcoes do llama.cpp (so o necessario para inferencia em CPU) ----
@@ -28,10 +28,10 @@ set(GGML_OPENMP           OFF CACHE BOOL "" FORCE)
 set(GGML_LLAMAFILE        OFF CACHE BOOL "" FORCE)
 set(GGML_NATIVE           OFF CACHE BOOL "" FORCE)
 
-# Redmi 15 (Snapdragon, nucleos Cortex-A78/A55): ARMv8.2 + dotprod + fp16.
-# Acelera muito os kernels de quantizacao (Q6_K etc.) sem exigir i8mm/SVE.
+# Compilacao universal ARMv8-A (evita crash SIGILL em processadores Snapdragon/MediaTek
+# que nao suportam extensoes especificas como dotprod ou i8mm).
 if(ANDROID_ABI STREQUAL "arm64-v8a")
-    set(GGML_CPU_ARM_ARCH "armv8.2-a+dotprod+fp16" CACHE STRING "" FORCE)
+    set(GGML_CPU_ARM_ARCH "armv8-a" CACHE STRING "" FORCE)
 endif()
 
 # Sempre Release: um llama.cpp em Debug fica ~10x mais lento, mesmo no assembleDebug.
