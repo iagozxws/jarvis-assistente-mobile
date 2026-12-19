@@ -101,7 +101,7 @@ class MusicPlayer(context: Context) {
 
     fun setVolume(value: Float) {
         volume = value.coerceIn(0f, 1f)
-        runCatching { player?.setVolume(volume, volume)
+        runCatching { player?.setVolume(volume, volume) }
     }
 
     /** Baixa o volume gradualmente até zero e para a música. */
@@ -134,6 +134,7 @@ class MusicPlayer(context: Context) {
         completed = true
         abandonFocus()
     }
+
 
     private fun requestFocus() {
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
