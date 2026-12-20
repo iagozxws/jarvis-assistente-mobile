@@ -56,6 +56,18 @@
         <intent>
             <action android:name="android.intent.action.SET_ALARM" />
         </intent>
+                <intent>
+            <action android:name="android.intent.action.SET_ALARM" />
+        </intent>
+        <!-- NOVO: apps com ícone de abrir (para "abrir o YouTube") -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- NOVO: apps que tocam música por busca (para "tocar Legião Urbana") -->
+        <intent>
+            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+        </intent>
     </queries>
 
     <application
