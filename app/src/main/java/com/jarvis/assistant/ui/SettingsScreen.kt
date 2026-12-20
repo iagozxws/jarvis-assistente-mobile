@@ -57,6 +57,23 @@ import com.jarvis.assistant.ui.theme.HudText
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext                       // ← NOVO
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import com.jarvis.assistant.data.MessageChannel
+import com.jarvis.assistant.data.WeatherApi
+import com.jarvis.assistant.service.JarvisNotificationListener         // ← NOVO
+import com.jarvis.assistant.service.JarvisServiceState
+import com.jarvis.assistant.service.JarvisStatus
+import com.jarvis.assistant.ui.theme.HudColors
+import com.jarvis.assistant.ui.theme.HudText
+import kotlinx.coroutines.delay                                        // ← NOVO
+import kotlinx.coroutines.launch
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Textos usados pela MainActivity em ImportUiState.label (identificam qual cópia está rodando). */
 private const val IMPORT_LABEL_AI = "IA local"
@@ -94,6 +111,7 @@ fun SettingsScreen(
             ListeningSection(settings, serviceState, importState, actions)
             VoiceSection(settings, actions)
             PermissionsSection(missingPermissions, actions)
+            NotificationAccessSection()
             XiaomiSection(actions)
             MusicSection(settings, actions)
             WeatherSection(settings, actions)
@@ -252,6 +270,51 @@ private fun PermissionsSection(missing: List<AppPermission>, actions: SettingsAc
     }
 }
 
+// ↓↓↓ COLE A PARTIR DAQUI 
+// ======================================================================
+// Leitor de notificações (modo assistente: "ler notificações")
+// ======================================================================
+@Composable
+private fun NotificationAccessSection() {
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(JarvisNotificationListener.isAccessGranted(context)) }
+
+    // O app não é avisado quando você volta da tela do sistema: reavalia a cada segundo.
+    LaunchedEffect(Unit) {
+        while (true) {
+            granted = JarvisNotificationListener.isAccessGranted(context)
+            delay(1_000)
+        }
+    }
+
+    Section("LEITOR DE NOTIFICAÇÕES") {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Acesso a notificações", style = HudText.body, color = HudColors.TextPrimary)
+                Text(
+                    "Deixa o Jarvis ler em voz alta as últimas notificações.",
+                    style = HudText.small,
+                    color = HudColors.TextDim
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                if (granted) "OK" else "PENDENTE",
+                style = HudText.small,
+                color = if (granted) HudColors.Success else HudColors.Warning
+            )
+        }
+        HudButton(
+            text = "ABRIR ACESSO A NOTIFICAÇÕES",
+            onClick = { JarvisNotificationListener.openAccessSettings(context) },
+            modifier = Modifier.fillMaxWidth(),
+            filled = !granted
+        )
+        Hint("No modo assistente diga \"ler notificações\". Só as 15 mais recentes ficam na memória do celular, e saem da lista depois de lidas.")
+        Hint("Se o Android avisar \"Configuração restrita\": Informações do app > menu ⋮ > \"Permitir configurações restritas\", e tente de novo.")
+    }
+}
+// ↑↑↑ ATÉ AQUI 
 // ======================================================================
 // Xiaomi / Redmi (HyperOS)
 // ======================================================================
