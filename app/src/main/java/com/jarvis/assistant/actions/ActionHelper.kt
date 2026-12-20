@@ -16,6 +16,12 @@ import android.provider.CalendarContract.Reminders
 import android.util.Log
 import androidx.core.content.ContextCompat
 import java.util.TimeZone
+import android.Manifest
+import android.app.SearchManager                      // ← NOVO
+import android.content.ActivityNotFoundException
+import android.provider.CalendarContract.Reminders
+import android.provider.MediaStore                    // ← NOVO
+import android.util.Log
 
 /**
  * Ações do Android usadas pelos passos 4, 5 e 6 da rotina matinal.
@@ -180,6 +186,46 @@ object ActionHelper {
         return start(context, intent)
     }
 
+    // ↓↓↓ COLE A PARTIR DAQUI ↓↓↓
+    // ------------------------------------------------------------------
+    // Habilidade: tocar música pelo nome
+    // ------------------------------------------------------------------
+
+    /**
+     * Pede ao app de música instalado (Spotify, YouTube Music...) para tocar [query]: música,
+     * artista, álbum ou playlist ("tocar Legião Urbana", "colocar Bohemian Rhapsody").
+     *
+     * @return true se algum app aceitou o pedido. O Android não confirma que a música começou
+     *         a tocar: quem decide isso é o app (o Spotify, por exemplo, pode abrir a busca e
+     *         exigir que o app já tenha sido aberto e esteja logado ao menos uma vez).
+     */
+    fun playMusicByName(context: Context, query: String): Boolean {
+        val text = query.trim()
+        if (text.isEmpty()) return false
+
+        val intent = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+            putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")   // busca livre
+            putExtra(SearchManager.QUERY, text)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        // Prefere o Spotify, depois o YouTube Music, depois qualquer outro app que aceite o pedido.
+        val preferred = listOf("com.spotify.music", "com.google.android.apps.youtube.music")
+        @Suppress("DEPRECATION")
+        val handlers = context.packageManager.queryIntentActivities(intent, 0).map { it.activityInfo.packageName }
+        val chosen = preferred.firstOrNull { it in handlers } ?: handlers.firstOrNull()
+        if (chosen == null) {
+            Log.w(TAG, "Nenhum app de música aceita tocar por busca")
+            return false
+        }
+        intent.setPackage(chosen)
+        return start(context, intent)
+    }
+    // ↑↑↑ ATÉ AQUI ↑↑↑
+
+    // ------------------------------------------------------------------
+    // Internos
+    // ------------------------------------------------------------------
     // ------------------------------------------------------------------
     // Internos
     // ------------------------------------------------------------------
