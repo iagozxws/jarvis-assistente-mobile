@@ -116,10 +116,20 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
+        <!-- NOVO: leitor de notificações (o usuário liga em "Acesso a notificações") -->
+        <service
+            android:name=".service.JarvisNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!--
             Após reiniciar o celular. Observação: a partir do Android 15 o sistema
             NÃO permite iniciar um serviço de microfone a partir do boot, então
-            neste caso o receiver apenas exibe uma notificação para reativar.
         -->
         <receiver
             android:name=".service.BootReceiver"
